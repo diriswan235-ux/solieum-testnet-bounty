@@ -1,0 +1,31 @@
+// Task 3 — fixed version of the "vault.cradle" vulnerable sample.
+// Original problem (USVE demo): the withdraw path paid out before
+// updating the stored balance (checks-effects-interactions violated)
+// and/or lacked a caller check, so a caller could drain more than
+// their recorded balance by re-entering / repeating the payout.
+// Fix: caller check + balance check + accounting BEFORE dispatch,
+// using checked arithmetic. The risky function is kept, not deleted.
+// NOTE: fork the exact sample in Cradle Studio (Files -> Vulnerable
+// samples -> vault.cradle -> Fork to edit), apply this shape to its
+// exact identifiers, and compile until the USVE warning is gone.
+blueprint Vault {
+    store {
+        owner: address protected = sender;
+        balances: map(address => amount);
+    }
+    signal Deposited(who: address, amount: amount);
+    signal Withdrawn(who: address, amount: amount);
+    setup {}
+    funded action deposit() {
+        balances[sender] = checked_add(balances[sender], received);
+        announce Deposited(sender, received);
+    }
+    action withdraw(amount: amount) {
+        ensure(balances[sender] >= amount, Insufficient);
+        // effects before interactions: debit first, then pay out
+        balances[sender] = checked_sub(balances[sender], amount);
+        dispatch(sender, amount);
+        announce Withdrawn(sender, amount);
+    }
+    read action balance_of(who: address) -> amount { give balances[who]; }
+}

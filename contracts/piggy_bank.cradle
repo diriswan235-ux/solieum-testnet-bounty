@@ -1,0 +1,32 @@
+// CradleScript — a piggy bank with a savings goal (Task 2).
+// Anyone can deposit; only the owner can withdraw, and only
+// after the goal is reached. Build in Cradle Studio
+// (https://cradle.solvelang.com/) and run its test transactions there.
+blueprint PiggyBank {
+    store {
+        owner: address protected = sender;
+        saved: amount = 0;
+        goal: amount = 0;
+    }
+    signal Deposited(amount: amount, saved: amount);
+    signal Withdrawn(to: address, amount: amount);
+    setup(goal_amount: amount) {
+        goal = goal_amount;
+    }
+    // Payable: anyone adds native value toward the goal.
+    funded action deposit() {
+        saved = checked_add(saved, received);
+        announce Deposited(received, saved);
+    }
+    // Owner withdraws everything, but only once the goal is met.
+    action withdraw() {
+        ensure(sender == owner, NotOwner);
+        ensure(saved >= goal, GoalNotReached);
+        let amount = saved;
+        saved = 0;              // accounting first
+        dispatch(sender, amount);
+        announce Withdrawn(sender, amount);
+    }
+    read action balance() -> amount { give saved; }
+    read action target() -> amount { give goal; }
+}
