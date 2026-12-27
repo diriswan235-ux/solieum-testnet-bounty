@@ -1,7 +1,8 @@
-// CradleScript — a piggy bank with a savings goal (Task 2).
+// CradleScript piggy bank with a savings goal (Task 2).
 // Anyone can deposit; only the owner can withdraw, and only
-// after the goal is reached. Build in Cradle Studio
-// (https://cradle.solvelang.com/) and run its test transactions there.
+// after the goal is reached. No string literals: CradleScript
+// has no char or string literals, errors are bare identifiers
+// in ensure, exactly like the official TipJar example.
 blueprint PiggyBank {
     store {
         owner: address protected = sender;
@@ -13,17 +14,17 @@ blueprint PiggyBank {
     setup(goal_amount: amount) {
         goal = goal_amount;
     }
-    // Payable: anyone adds native value toward the goal.
+    // value IN: anyone adds native value toward the goal
     funded action deposit() {
         saved = checked_add(saved, received);
         announce Deposited(received, saved);
     }
-    // Owner withdraws everything, but only once the goal is met.
+    // value OUT: owner withdraws everything once the goal is met
     action withdraw() {
         ensure(sender == owner, NotOwner);
-        ensure(saved >= goal, GoalNotReached);
-        let amount = saved;
-        saved = 0;              // accounting first
+        ensure(saved >= goal, GoalNotMet);
+        let amount: amount = saved;
+        saved = 0;
         dispatch(sender, amount);
         announce Withdrawn(sender, amount);
     }
