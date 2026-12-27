@@ -23,6 +23,19 @@
 - CradleScript itself is readable (blueprint/store/action/ensure/dispatch), but
   examples are scattered across the brochure, /solve page and Studio; one
   canonical "hello contract" in the developer docs would shorten the ramp.
+- Studio compile taught several sharp edges, each fixed from the compiler
+  message or an official example: CradleScript has no char/string literals at
+  all, so a Solidity-style require with a quoted reason is a parse error —
+  errors are bare identifiers in ensure(condition, ErrorName), as in the
+  official TipJar example, and both contracts here contain no quote
+  characters anywhere, comments included. Locals need explicit types
+  (let amount: amount = saved;), maps use angle brackets
+  (map<address, amount>, per the official token example), and error codes
+  must be built-in (GoalNotMet, NotOwner, Insufficient, ...) or declared with
+  error Name; — a made-up GoalNotReached was rejected. After those fixes
+  both contracts compile in Cradle Studio with the security gate passed:
+  piggy_bank 0 findings, 13 ABI, 1613 bytes EVM bytecode; vault_fixed
+  1 advisory NOTE (unused owner), 10 ABI, 1798 bytes.
 - Programs on Solieum public networks are fixed at launch, so a Cradle contract
   reaches Solieum by being compiled by CRADLE to its native Solana program (the
   artifact Solieum's VM executes) and included in a network launch / program set
